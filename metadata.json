@@ -1,0 +1,5 @@
+{
+  "name": "TherianWild",
+  "description": "Una comunidad para therians: conecta, forma manadas y organiza eventos en la naturaleza.",
+  "requestFramePermissions": ["geolocation"]
+}

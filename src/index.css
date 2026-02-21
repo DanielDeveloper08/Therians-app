@@ -1,0 +1,116 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&family=Inter:wght@100..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Cormorant Garamond", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-nature-50: #f7f8f4;
+  --color-nature-100: #edf0e6;
+  --color-nature-200: #dce2cf;
+  --color-nature-300: #c2ccab;
+  --color-nature-400: #a4b182;
+  --color-nature-500: #86945f;
+  --color-nature-600: #687448;
+  --color-nature-700: #505939;
+  --color-nature-800: #424931;
+  --color-nature-900: #393f2c;
+  --color-nature-950: #1e2216;
+}
+
+@layer base {
+  body {
+    @apply bg-nature-50 text-nature-950 font-sans;
+  }
+  
+  h1, h2, h3, h4 {
+    @apply font-serif;
+  }
+}
+
+/* ===== MOBILE LAYOUT (default) ===== */
+.mobile-container {
+  @apply max-w-md mx-auto min-h-screen bg-white shadow-2xl relative overflow-hidden flex flex-col;
+}
+
+/* ===== DESKTOP LAYOUT (≥1024px) ===== */
+@media (min-width: 1024px) {
+  .mobile-container {
+    @apply max-w-full shadow-none overflow-visible;
+  }
+}
+
+.nav-item {
+  @apply flex flex-col items-center justify-center py-2 px-4 transition-colors duration-200;
+}
+
+.nav-item.active {
+  @apply text-nature-600;
+}
+
+.card-wild {
+  @apply bg-white border border-nature-200 rounded-2xl p-4 shadow-sm hover:shadow-md transition-shadow;
+}
+
+/* ===== DESKTOP SIDEBAR ===== */
+.desktop-sidebar {
+  @apply hidden;
+}
+
+@media (min-width: 1024px) {
+  .desktop-sidebar {
+    @apply fixed left-0 top-0 bottom-0 w-72 bg-white border-r border-nature-100 flex flex-col z-30;
+  }
+}
+
+.sidebar-nav-item {
+  @apply flex items-center gap-3 px-5 py-3.5 text-sm font-medium text-nature-500 rounded-xl mx-3 transition-all duration-200 cursor-pointer;
+}
+
+.sidebar-nav-item:hover {
+  @apply bg-nature-50 text-nature-700;
+}
+
+.sidebar-nav-item.active {
+  @apply bg-nature-100 text-nature-700 font-bold;
+}
+
+/* ===== DESKTOP MAIN AREA ===== */
+@media (min-width: 1024px) {
+  .desktop-main-area {
+    @apply ml-72;
+  }
+}
+
+/* ===== NO SCROLLBAR UTILITY ===== */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ===== DESKTOP CARD GRID ===== */
+@media (min-width: 1024px) {
+  .desktop-events-grid {
+    @apply grid grid-cols-3 gap-5;
+  }
+  .desktop-events-grid > div {
+    @apply min-w-0;
+  }
+  .desktop-packs-grid {
+    @apply grid grid-cols-2 gap-5;
+  }
+  .desktop-profile-grid {
+    @apply grid grid-cols-5 gap-6;
+  }
+}
+
+/* ===== DESKTOP CHAT ===== */
+@media (min-width: 1024px) {
+  .chat-desktop-container {
+    @apply fixed top-0 left-72 right-0 bottom-0 bg-white z-50 flex flex-col;
+  }
+}
