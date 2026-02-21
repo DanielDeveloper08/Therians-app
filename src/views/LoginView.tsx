@@ -361,7 +361,7 @@ export function LoginView({ onLogin }: LoginViewProps) {
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center relative overflow-hidden bg-gradient-to-br from-nature-50 via-nature-100 to-nature-200">
+        <div className="min-h-screen flex items-center justify-center relative overflow-hidden bg-gradient-to-br from-nature-50 via-nature-100 to-nature-200 py-4">
             {/* Background decorations */}
             <MorphingBlob className="w-[500px] h-[500px] bg-nature-300/20 -top-40 -right-40" />
             <MorphingBlob className="w-[400px] h-[400px] bg-nature-400/15 -bottom-32 -left-40" />
