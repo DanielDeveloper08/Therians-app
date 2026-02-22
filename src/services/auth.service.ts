@@ -1,0 +1,58 @@
+export class ApiError extends Error {
+    constructor(public status: number, message: string) {
+        super(message);
+        this.name = 'ApiError';
+    }
+}
+
+const API_BASE_URL = 'http://localhost:3000/api/auth';
+
+export const AuthService = {
+    async login(email: string, password: string) {
+        const response = await fetch(`${API_BASE_URL}/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
+        });
+
+        const data = await response.json();
+        
+        if (!response.ok) {
+            throw new ApiError(response.status, data.error || 'Error al iniciar sesión');
+        }
+
+        return data;
+    },
+
+    async register(username: string, email: string, password: string) {
+        const response = await fetch(`${API_BASE_URL}/register`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, email, password }),
+        });
+
+        const data = await response.json();
+        
+        if (!response.ok) {
+            throw new ApiError(response.status, data.error || 'Error al registrarse');
+        }
+
+        return data;
+    },
+
+    async recoverPassword(email: string) {
+        const response = await fetch(`${API_BASE_URL}/recover`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email }),
+        });
+
+        const data = await response.json();
+        
+        if (!response.ok) {
+            throw new ApiError(response.status, data.error || 'Error al recuperar contraseña');
+        }
+
+        return data;
+    }
+};

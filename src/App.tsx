@@ -20,14 +20,14 @@ import { DesktopLayout } from '@/components/layout/DesktopLayout';
 import { MobileLayout } from '@/components/layout/MobileLayout';
 
 // Views
-import { HomeView } from '@/views/HomeView';
-import { PacksView } from '@/views/PacksView';
-import { EventsView } from '@/views/EventsView';
-import { ProfileView } from '@/views/ProfileView';
-import { ChatView } from '@/views/ChatView';
-import { PackMembersView } from '@/views/PackMembersView';
-import { MemberProfileView } from '@/views/MemberProfileView';
-import { LoginView } from '@/views/LoginView';
+import { HomeView } from '@/views/home';
+import { PacksView } from '@/views/packs';
+import { EventsView } from '@/views/events';
+import { ProfileView } from '@/views/profile';
+import { ChatView } from '@/views/chat';
+import { PackMembersView } from '@/views/packMembers';
+import { MemberProfileView } from '@/views/memberProfile';
+import { LoginView } from '@/views/login';
 
 import { useEffect } from 'react';
 
