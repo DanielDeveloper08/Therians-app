@@ -105,21 +105,36 @@ export function AuthView({ onLogin }: AuthViewProps) {
                             username={vm.username}
                             showPassword={vm.showPassword}
                             isSubmitting={vm.isSubmitting}
-                            onEmailChange={vm.setEmail}
-                            onPasswordChange={vm.setPassword}
-                            onUsernameChange={vm.setUsername}
+                            onEmailChange={(val) => {
+                                vm.setEmail(val);
+                                vm.setFieldError(null);
+                            }}
+                            onPasswordChange={(val) => {
+                                vm.setPassword(val);
+                                vm.setFieldError(null);
+                            }}
+                            onUsernameChange={(val) => {
+                                vm.setUsername(val);
+                                vm.setFieldError(null);
+                            }}
                             onTogglePassword={vm.togglePassword}
                             onSubmit={vm.handleRegister}
+                            fieldError={vm.fieldError}
                         />
                     )}
 
                     {vm.mode === 'recover' && (
                         <RecoverForm
                             recoverEmail={vm.recoverEmail}
+                            recoveryCode={vm.recoveryCode}
+                            newPassword={vm.newPassword}
                             recoverSent={vm.recoverSent}
                             isSubmitting={vm.isSubmitting}
                             onRecoverEmailChange={vm.setRecoverEmail}
+                            onRecoveryCodeChange={vm.setRecoveryCode}
+                            onNewPasswordChange={vm.setNewPassword}
                             onSubmit={vm.handleRecover}
+                            onResetPassword={vm.handleResetPassword}
                             onBackToLogin={vm.goToLogin}
                         />
                     )}

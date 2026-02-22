@@ -15,6 +15,8 @@ export function useAuthViewModel({ onLoginSuccess }: UseAuthViewModelProps) {
     const [password, setPassword] = useState('');
     const [username, setUsername] = useState('');
     const [recoverEmail, setRecoverEmail] = useState('');
+    const [recoveryCode, setRecoveryCode] = useState('');
+    const [newPassword, setNewPassword] = useState('');
     const [recoverSent, setRecoverSent] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -44,9 +46,9 @@ export function useAuthViewModel({ onLoginSuccess }: UseAuthViewModelProps) {
                 onLoginSuccess({ username: data.user.username, email: data.user.email });
             } catch (error: any) {
                 if (error instanceof ApiError && (error.status === 401 || error.status === 404 || error.status === 400)) {
-                    setFieldError('Credenciales incorrectas. Por favor, revisa tus datos.');
+                    setFieldError('Correo o contraseña incorrectos');
                 } else {
-                    setGlobalError({ message: error.message || 'Ocurrió un error inesperado al iniciar sesión', type: 'error' });
+                    setGlobalError({ message: 'Error al iniciar sesión', type: 'error' });
                 }
             } finally {
                 setIsSubmitting(false);
@@ -66,7 +68,24 @@ export function useAuthViewModel({ onLoginSuccess }: UseAuthViewModelProps) {
 
                 onLoginSuccess({ username: data.username, email: data.email });
             } catch (error: any) {
-                setGlobalError({ message: error.message || 'Error al registrarte', type: 'error' });
+                // Mensajes de error por defecto (fallback)
+                let translatedError = 'Error al crear la cuenta';
+
+                // Si viene del backend en inglés, lo transformamos con lenguaje directo
+                const msgLower = error.message ? error.message.toLowerCase() : '';
+                if (msgLower.includes('email') && msgLower.includes('exist')) {
+                    translatedError = 'Este correo ya está registrado';
+                } else if (msgLower.includes('username') || msgLower.includes('user')) {
+                    translatedError = 'El nombre de usuario no está disponible';
+                } else if (msgLower.includes('password') && msgLower.includes('short')) {
+                    translatedError = 'Contraseña muy corta (mín. 8 caracteres)';
+                }
+
+                if (error instanceof ApiError && (error.status === 400 || error.status === 409)) {
+                    setFieldError(translatedError);
+                } else {
+                    setFieldError(translatedError);
+                }
             } finally {
                 setIsSubmitting(false);
             }
@@ -86,14 +105,40 @@ export function useAuthViewModel({ onLoginSuccess }: UseAuthViewModelProps) {
                 setRecoverSent(true);
                 // Opcional: mostrar un mensaje con el código si estamos en desarrollo
                 console.log('Recovery response:', data);
-                setGlobalError({ message: 'Correo de recuperación enviado con éxito', type: 'success' });
+                setGlobalError({ message: 'Enlace de recuperación enviado', type: 'success' });
             } catch (error: any) {
-                setGlobalError({ message: error.message || 'Error al recuperar la contraseña', type: 'error' });
+                setGlobalError({ message: 'Error al enviar de correo de recuperación', type: 'error' });
             } finally {
                 setIsSubmitting(false);
             }
         },
         [recoverEmail],
+    );
+
+    const handleResetPassword = useCallback(
+        async (e: React.FormEvent) => {
+            e.preventDefault();
+            if (!recoverEmail || !recoveryCode || !newPassword) return;
+            setIsSubmitting(true);
+            clearErrors();
+            try {
+                await AuthService.resetPassword(recoverEmail, recoveryCode, newPassword);
+                
+                // Reseteo exitoso
+                setRecoverSent(false);
+                setMode('login');
+                setGlobalError({ message: 'Contraseña actualizada. Ahora puedes iniciar sesión.', type: 'success' });
+            } catch (error: any) {
+                 if (error instanceof ApiError && error.status === 400) {
+                     setGlobalError({ message: 'Código incorrecto o inválido', type: 'error' });
+                 } else {
+                     setGlobalError({ message: 'Error al restablecer la contraseña', type: 'error' });
+                 }
+            } finally {
+                setIsSubmitting(false);
+            }
+        },
+        [recoverEmail, recoveryCode, newPassword],
     );
 
     const goToLogin = useCallback(() => {
@@ -120,6 +165,8 @@ export function useAuthViewModel({ onLoginSuccess }: UseAuthViewModelProps) {
         password,
         username,
         recoverEmail,
+        recoveryCode,
+        newPassword,
         recoverSent,
         isSubmitting,
         fieldError,
@@ -130,6 +177,8 @@ export function useAuthViewModel({ onLoginSuccess }: UseAuthViewModelProps) {
         setPassword,
         setUsername,
         setRecoverEmail,
+        setRecoveryCode,
+        setNewPassword,
         setGlobalError,
         setFieldError,
 
@@ -138,6 +187,7 @@ export function useAuthViewModel({ onLoginSuccess }: UseAuthViewModelProps) {
         handleLogin,
         handleRegister,
         handleRecover,
+        handleResetPassword,
         goToLogin,
         goToRegister,
         goToRecover,

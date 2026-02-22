@@ -1,6 +1,6 @@
 import React from 'react';
-import { motion } from 'motion/react';
-import { Mail, Lock, User, Sparkles } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Mail, Lock, User, Sparkles, AlertCircle } from 'lucide-react';
 
 import { AuthInput } from '../components/AuthInput';
 import { SubmitButton } from '../components/SubmitButton';
@@ -17,6 +17,7 @@ interface RegisterFormProps {
     onUsernameChange: (value: string) => void;
     onTogglePassword: () => void;
     onSubmit: (e: React.FormEvent) => void;
+    fieldError?: string | null;
 }
 
 export function RegisterForm({
@@ -30,6 +31,7 @@ export function RegisterForm({
     onUsernameChange,
     onTogglePassword,
     onSubmit,
+    fieldError,
 }: RegisterFormProps) {
     return (
         <motion.form
@@ -75,6 +77,23 @@ export function RegisterForm({
                 />
                 <PasswordStrengthIndicator password={password} />
             </div>
+
+            {/* Field Error Box */}
+            <AnimatePresence>
+                {fieldError && (
+                    <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="overflow-hidden"
+                    >
+                        <div className="flex items-start md:items-center gap-3 p-3 bg-red-50/80 border border-red-200 text-red-700 rounded-xl mt-2 mb-2">
+                            <AlertCircle size={18} className="shrink-0 text-red-500 mt-0.5 md:mt-0" />
+                            <span className="text-sm font-medium leading-tight">{fieldError}</span>
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
             <SubmitButton
                 isSubmitting={isSubmitting}

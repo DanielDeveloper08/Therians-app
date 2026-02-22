@@ -7,19 +7,29 @@ import { SubmitButton } from '../components/SubmitButton';
 
 interface RecoverFormProps {
     recoverEmail: string;
+    recoveryCode: string;
+    newPassword: string;
     recoverSent: boolean;
     isSubmitting: boolean;
     onRecoverEmailChange: (value: string) => void;
+    onRecoveryCodeChange: (value: string) => void;
+    onNewPasswordChange: (value: string) => void;
     onSubmit: (e: React.FormEvent) => void;
+    onResetPassword: (e: React.FormEvent) => void;
     onBackToLogin: () => void;
 }
 
 export function RecoverForm({
     recoverEmail,
+    recoveryCode,
+    newPassword,
     recoverSent,
     isSubmitting,
     onRecoverEmailChange,
+    onRecoveryCodeChange,
+    onNewPasswordChange,
     onSubmit,
+    onResetPassword,
     onBackToLogin,
 }: RecoverFormProps) {
     return (
@@ -78,43 +88,52 @@ export function RecoverForm({
                 <motion.div
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    className="text-center py-4"
+                    className="text-center py-2"
                 >
-                    <motion.div
-                        className="w-20 h-20 mx-auto mb-6 bg-nature-100 rounded-full flex items-center justify-center"
-                        animate={{
-                            boxShadow: [
-                                '0 0 0 0 rgba(134, 148, 95, 0.2)',
-                                '0 0 0 15px rgba(134, 148, 95, 0)',
-                                '0 0 0 0 rgba(134, 148, 95, 0.2)',
-                            ],
-                        }}
-                        transition={{ duration: 2, repeat: Infinity }}
-                    >
-                        <motion.div
-                            initial={{ scale: 0 }}
-                            animate={{ scale: 1 }}
-                            transition={{ type: 'spring', stiffness: 300, damping: 15, delay: 0.2 }}
-                        >
-                            <Mail size={32} className="text-nature-600" />
-                        </motion.div>
-                    </motion.div>
-                    <h3 className="text-xl font-bold text-nature-900 font-serif mb-2">
-                        ¡Correo enviado! 📧
-                    </h3>
-                    <p className="text-sm text-nature-500 mb-6 leading-relaxed">
-                        Hemos enviado las instrucciones de recuperación a{' '}
-                        <span className="font-bold text-nature-700">{recoverEmail}</span>.
-                        <br />
-                        Revisa tu bandeja de entrada.
-                    </p>
-                    <button
-                        onClick={onBackToLogin}
-                        className="text-nature-600 font-bold text-sm hover:text-nature-700 transition-colors flex items-center gap-1 mx-auto"
-                    >
-                        <ArrowLeft size={16} />
-                        Volver al inicio de sesión
-                    </button>
+                    <div className="mb-6">
+                        <div className="inline-flex w-16 h-16 bg-nature-100 rounded-full items-center justify-center mb-4">
+                            <Mail size={28} className="text-nature-600" />
+                        </div>
+                        <h3 className="text-xl font-bold text-nature-900 font-serif mb-2">
+                            ¡Revisa tu correo! 🐺
+                        </h3>
+                        <p className="text-sm text-nature-500 mb-6 leading-relaxed">
+                            Hemos enviado un código a{' '}
+                            <span className="font-bold text-nature-700">{recoverEmail}</span>.
+                            <br />
+                            Ingrésalo abajo junto con tu nueva contraseña.
+                        </p>
+                    </div>
+
+                    <form onSubmit={onResetPassword} className="space-y-4 text-left">
+                        <AuthInput
+                            id="recovery-code"
+                            label="Código de recuperación"
+                            type="text"
+                            value={recoveryCode}
+                            onChange={onRecoveryCodeChange}
+                            placeholder="Ej. 123456"
+                            icon={<Lock size={18} />}
+                        />
+
+                        <AuthInput
+                            id="new-password"
+                            label="Nueva contraseña"
+                            type="password"
+                            value={newPassword}
+                            onChange={onNewPasswordChange}
+                            placeholder="Mínimo 8 caracteres"
+                            icon={<Lock size={18} />}
+                        />
+
+                        <div className="pt-2">
+                            <SubmitButton
+                                isSubmitting={isSubmitting}
+                                icon={<Lock size={18} />}
+                                label="Restablecer contraseña"
+                            />
+                        </div>
+                    </form>
                 </motion.div>
             )}
         </motion.div>

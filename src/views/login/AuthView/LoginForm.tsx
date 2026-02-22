@@ -1,6 +1,6 @@
 import React from 'react';
-import { motion } from 'motion/react';
-import { Mail, Lock, PawPrint } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Mail, Lock, PawPrint, AlertCircle } from 'lucide-react';
 
 import { AuthInput } from '../components/AuthInput';
 import { SubmitButton } from '../components/SubmitButton';
@@ -63,27 +63,33 @@ export function LoginForm({
                 onTogglePassword={onTogglePassword}
             />
 
-            {/* Forgot password & Field Errors */}
-            <div className="flex items-center justify-between mt-1">
-                <div className="flex-1">
-                    {fieldError && (
-                        <motion.span
-                            initial={{ opacity: 0, y: -5 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="text-xs text-red-500 font-medium"
-                        >
-                            {fieldError}
-                        </motion.span>
-                    )}
-                </div>
+            {/* Forgot password */}
+            <div className="flex justify-end mt-1">
                 <button
                     type="button"
                     onClick={onForgotPassword}
-                    className="text-xs text-nature-500 hover:text-nature-700 font-medium transition-colors shrink-0"
+                    className="text-xs text-nature-500 hover:text-nature-700 font-medium transition-colors"
                 >
                     ¿Olvidaste tu contraseña?
                 </button>
             </div>
+
+            {/* Field Error Box */}
+            <AnimatePresence>
+                {fieldError && (
+                    <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="overflow-hidden"
+                    >
+                        <div className="flex items-start md:items-center gap-3 p-3 bg-red-50/80 border border-red-200 text-red-700 rounded-xl mt-2 mb-2">
+                            <AlertCircle size={18} className="shrink-0 text-red-500 mt-0.5 md:mt-0" />
+                            <span className="text-sm font-medium leading-tight">{fieldError}</span>
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
             <SubmitButton
                 isSubmitting={isSubmitting}

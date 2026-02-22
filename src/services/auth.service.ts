@@ -54,5 +54,21 @@ export const AuthService = {
         }
 
         return data;
+    },
+
+    async resetPassword(email: string, code: string, newPassword: string) {
+        const response = await fetch(`${API_BASE_URL}/reset`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, code, newPassword }),
+        });
+
+        const data = await response.json();
+        
+        if (!response.ok) {
+            throw new ApiError(response.status, data.error || 'Error al restablecer la contraseña');
+        }
+
+        return data;
     }
 };
