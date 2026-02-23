@@ -1,10 +1,13 @@
-import { MapPin, ChevronRight, Settings, LogOut } from 'lucide-react';
+import { MapPin, ChevronRight, Settings, LogOut, Sparkles, Flame } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn } from '@/lib/utils';
 import type { ProfileContentProps } from '../types';
 import { SETTINGS_ITEMS, STATS } from '../profileData';
+import { getTraitsForTheriotype, TRAIT_COLORS } from '@/views/memberProfile/memberTraits';
 
 export function DesktopProfile({ user, onLogout }: ProfileContentProps) {
+    const traits = getTraitsForTheriotype(user.theriotype || '');
+
     return (
         <div className="space-y-8 max-w-5xl mx-auto">
             {/* Profile Header */}
@@ -14,25 +17,58 @@ export function DesktopProfile({ user, onLogout }: ProfileContentProps) {
                 className="bg-white border border-nature-200 rounded-3xl overflow-hidden"
             >
                 {/* Cover */}
-                <div className="h-48 bg-gradient-to-br from-nature-600 via-nature-500 to-nature-400 relative">
+                <div className="h-48 relative overflow-hidden">
+                    <div className="absolute inset-0 bg-gradient-to-br from-nature-600 via-nature-500 to-nature-400" />
                     <div className="absolute inset-0 bg-[url('https://picsum.photos/seed/forest-cover/1200/300')] bg-cover bg-center opacity-30" />
                     <div className="absolute top-0 left-0 right-0 bottom-0 bg-gradient-to-t from-black/30 to-transparent" />
+                    {/* Animated particles */}
+                    <div className="absolute inset-0 overflow-hidden">
+                        {[...Array(8)].map((_, i) => (
+                            <motion.div
+                                key={i}
+                                className="absolute w-1.5 h-1.5 bg-white/30 rounded-full"
+                                style={{ left: `${10 + i * 12}%`, top: `${20 + (i % 3) * 25}%` }}
+                                animate={{
+                                    y: [0, -20, 0],
+                                    opacity: [0.3, 0.8, 0.3],
+                                }}
+                                transition={{
+                                    duration: 3 + i * 0.5,
+                                    repeat: Infinity,
+                                    delay: i * 0.3,
+                                }}
+                            />
+                        ))}
+                    </div>
                 </div>
 
                 {/* Info */}
                 <div className="px-8 pb-8 -mt-16 relative z-10">
                     <div className="flex items-end gap-6">
-                        <div className="w-32 h-32 rounded-2xl border-4 border-white bg-white shadow-lg overflow-hidden shrink-0">
-                            <img src={user.avatar} className="w-full h-full object-cover" alt="avatar" />
-                        </div>
+                        <motion.div
+                            initial={{ scale: 0.8, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={{ delay: 0.15, type: 'spring', stiffness: 200 }}
+                            className="w-32 h-32 rounded-2xl border-4 border-white bg-white shadow-lg overflow-hidden shrink-0"
+                        >
+                            <img
+                                src={user.avatar || `https://api.dicebear.com/7.x/adventurer/svg?seed=${user.username}`}
+                                alt={user.username}
+                                className="w-full h-full object-cover"
+                            />
+                        </motion.div>
                         <div className="flex-1 pt-20">
                             <div className="flex justify-between items-start">
                                 <div>
                                     <h2 className="text-3xl font-bold text-nature-900">{user.username}</h2>
-                                    <p className="text-nature-600 font-serif italic text-lg">{user.theriotype}</p>
-                                    <p className="text-sm text-nature-500 flex items-center gap-1 mt-1">
-                                        <MapPin size={14} /> {user.location}
-                                    </p>
+                                    {user.theriotype && (
+                                        <p className="text-nature-600 font-serif italic text-lg">{user.theriotype}</p>
+                                    )}
+                                    {user.location && (
+                                        <p className="text-sm text-nature-500 flex items-center gap-1 mt-1">
+                                            <MapPin size={14} /> {user.location}
+                                        </p>
+                                    )}
                                 </div>
                                 <button className="flex items-center gap-2 bg-nature-100 text-nature-700 px-4 py-2 rounded-xl text-sm font-bold hover:bg-nature-200 transition-colors">
                                     <Settings size={16} /> Editar Perfil
@@ -43,9 +79,9 @@ export function DesktopProfile({ user, onLogout }: ProfileContentProps) {
                 </div>
             </motion.div>
 
-            {/* Stats & Bio Grid */}
+            {/* Content Grid */}
             <div className="grid grid-cols-3 gap-6">
-                {/* Stats */}
+                {/* Left Column: Stats + Traits */}
                 <div className="col-span-1 space-y-4">
                     <h3 className="text-lg font-bold text-nature-900 px-1">Estadísticas</h3>
                     {STATS.map((stat, idx) => (
@@ -60,17 +96,100 @@ export function DesktopProfile({ user, onLogout }: ProfileContentProps) {
                             <p className="text-xs font-bold uppercase tracking-wider text-white/70">{stat.label}</p>
                         </motion.div>
                     ))}
+
+                    {/* Traits */}
+                    {((user.traits && user.traits.length > 0) || (user.theriotype && traits.length > 0)) && (
+                        <>
+                            <h3 className="text-lg font-bold text-nature-900 px-1 pt-2 flex items-center gap-2">
+                                <Flame size={18} className="text-nature-500" /> Rasgos Therian
+                            </h3>
+                            <div className="grid grid-cols-2 gap-2">
+                                {user.traits && user.traits.length > 0 ? (
+                                    user.traits.map((trait, i) => (
+                                        <motion.div
+                                            key={trait.name}
+                                            initial={{ opacity: 0, scale: 0.9 }}
+                                            animate={{ opacity: 1, scale: 1 }}
+                                            transition={{ delay: 0.3 + i * 0.08 }}
+                                            className={cn(
+                                                "flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-medium",
+                                                trait.color
+                                            )}
+                                        >
+                                            <span>{trait.icon}</span>
+                                            <span>{trait.name}</span>
+                                        </motion.div>
+                                    ))
+                                ) : (
+                                    traits.map((trait, i) => (
+                                        <motion.div
+                                            key={trait.label}
+                                            initial={{ opacity: 0, scale: 0.9 }}
+                                            animate={{ opacity: 1, scale: 1 }}
+                                            transition={{ delay: 0.3 + i * 0.08 }}
+                                            className={cn(
+                                                "flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-medium",
+                                                TRAIT_COLORS[i % TRAIT_COLORS.length]
+                                            )}
+                                        >
+                                            {trait.icon}
+                                            {trait.label}
+                                        </motion.div>
+                                    ))
+                                )}
+                            </div>
+                        </>
+                    )}
                 </div>
 
-                {/* Bio */}
+                {/* Center Column: Bio + Spirit Animal */}
                 <div className="col-span-1 space-y-4">
-                    <h3 className="text-lg font-bold text-nature-900 px-1">Sobre mí</h3>
+                    {/* Bio */}
+                    <h3 className="text-lg font-bold text-nature-900 px-1 flex items-center gap-2">
+                        <Sparkles size={18} className="text-nature-500" /> Sobre mí
+                    </h3>
                     <div className="bg-white border border-nature-200 p-6 rounded-2xl h-fit">
-                        <p className="text-sm text-nature-600 leading-relaxed">{user.bio}</p>
+                        <p className="text-sm text-nature-600 leading-relaxed">
+                            {user.bio || 'Aún no has escrito tu bio. ¡Cuéntale al mundo quién eres!'}
+                        </p>
                     </div>
+
+                    {/* Spirit Animal */}
+                    {user.theriotype && (
+                        <motion.div
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.4 }}
+                            className="relative overflow-hidden rounded-2xl p-6 text-white"
+                        >
+                            <div className="absolute inset-0 bg-gradient-to-br from-nature-700 via-nature-600 to-nature-500" />
+                            <div
+                                className="absolute inset-0 bg-cover bg-center opacity-10"
+                                style={{ backgroundImage: `url(https://picsum.photos/seed/${user.id}-spirit/800/300)` }}
+                            />
+                            <div className="relative z-10">
+                                <p className="text-xs font-bold uppercase tracking-widest text-white/60 mb-1">Espíritu Animal</p>
+                                <h3 className="text-xl font-bold font-serif">{user.theriotype}</h3>
+                                <p className="text-sm text-white/75 mt-2 leading-relaxed">
+                                    Cada therian lleva consigo la esencia de su espíritu animal,
+                                    una conexión profunda que define su perspectiva y su camino en este mundo.
+                                </p>
+                                <div className="flex gap-1.5 mt-4">
+                                    {[...Array(5)].map((_, i) => (
+                                        <motion.div
+                                            key={i}
+                                            className="w-2 h-2 bg-white/30 rounded-full"
+                                            animate={{ opacity: [0.3, 0.8, 0.3] }}
+                                            transition={{ duration: 2, repeat: Infinity, delay: i * 0.2 }}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        </motion.div>
+                    )}
                 </div>
 
-                {/* Settings */}
+                {/* Right Column: Settings */}
                 <div className="col-span-1 space-y-4">
                     <h3 className="text-lg font-bold text-nature-900 px-1">Ajustes</h3>
                     <div className="space-y-2">

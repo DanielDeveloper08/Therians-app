@@ -8,9 +8,10 @@ import { useSocket } from '@/hooks/useSocket';
 
 // Services
 import * as api from '@/services/api';
+import { ProfileService } from '@/services/profile.service';
 
 // Types
-import type { TabId, Pack, TherianEvent, Message, PackMember } from '@/types';
+import type { TabId, Pack, TherianEvent, Message, PackMember, TherianUser } from '@/types';
 
 // Constants
 import { CURRENT_USER } from '@/constants';
@@ -28,6 +29,8 @@ import { ChatView } from '@/views/chat';
 import { PackMembersView } from '@/views/packMembers';
 import { MemberProfileView } from '@/views/memberProfile';
 import { LoginView } from '@/views/login';
+import { ProfileSetupView } from '@/views/profileSetup';
+import type { ProfileSetupData } from '@/views/profileSetup';
 
 import { useEffect } from 'react';
 
@@ -40,16 +43,94 @@ export default function App() {
   const [selectedMember, setSelectedMember] = useState<PackMember | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isProfileSetup, setIsProfileSetup] = useState(false);
+  const [loggedInUser, setLoggedInUser] = useState<TherianUser | null>(null);
   const isDesktop = useIsDesktop();
 
-  const handleLoginSuccess = useCallback((user: { username: string; email: string }) => {
+  const handleLoginSuccess = useCallback((user: { id?: string; username: string; email: string; profileComplete?: boolean; theriotype?: string; bio?: string; avatar?: string; location?: string; traits?: { name: string; color: string; icon: string }[] }) => {
+    const therianUser: TherianUser = {
+      id: user.id || 'temp-' + Date.now(),
+      username: user.username,
+      email: user.email,
+      theriotype: user.theriotype || '',
+      bio: user.bio || '',
+      avatar: user.avatar || '',
+      location: user.location || '',
+      profileComplete: user.profileComplete || false,
+      traits: user.traits || [],
+    };
+
+    setLoggedInUser(therianUser);
     setIsAuthenticated(true);
-    setActiveTab('home');
+
+    if (therianUser.profileComplete) {
+      setIsProfileSetup(true);
+      setActiveTab('home');
+    } else {
+      setIsProfileSetup(false);
+    }
   }, []);
+
+  const handleProfileSetupComplete = useCallback(async (data: ProfileSetupData) => {
+    if (!loggedInUser) return;
+
+    try {
+      // Guardar perfil en el backend
+      const updatedUser = await ProfileService.updateProfile(loggedInUser.id, {
+        avatar: data.avatar,
+        theriotype: data.theriotype,
+        bio: data.bio,
+        location: data.location,
+        traits: data.traits,
+      });
+
+      // Actualizar el usuario local
+      setLoggedInUser({
+        ...loggedInUser,
+        avatar: updatedUser.avatar,
+        theriotype: updatedUser.theriotype,
+        bio: updatedUser.bio,
+        location: updatedUser.location,
+        traits: updatedUser.traits,
+        profileComplete: true,
+      });
+    } catch (error) {
+      console.error('Error saving profile to backend:', error);
+      // Fallback: guardar localmente aunque falle el backend
+      setLoggedInUser({
+        ...loggedInUser,
+        avatar: data.avatar,
+        theriotype: data.theriotype,
+        bio: data.bio,
+        location: data.location,
+        traits: data.traits,
+        profileComplete: true,
+      });
+    }
+
+    setIsProfileSetup(true);
+    setActiveTab('home');
+  }, [loggedInUser]);
+
+  const handleProfileSetupSkip = useCallback(async () => {
+    if (loggedInUser) {
+      try {
+        await ProfileService.updateProfile(loggedInUser.id, {});
+      } catch (error) {
+        console.error('Error saving skip to backend:', error);
+      }
+      setLoggedInUser({ ...loggedInUser, profileComplete: true });
+    }
+    setIsProfileSetup(true);
+    setActiveTab('home');
+  }, [loggedInUser]);
 
   const handleLogout = useCallback(() => {
     setIsAuthenticated(false);
+    setIsProfileSetup(false);
+    setLoggedInUser(null);
     setActiveTab('home');
+    localStorage.removeItem('token');
   }, []);
 
   const { emit } = useSocket((msg) => {
@@ -77,9 +158,12 @@ export default function App() {
     fetchData();
   }, [fetchData]);
 
+  // Obtener el usuario efectivo para usar en la app
+  const currentUser: TherianUser = loggedInUser || CURRENT_USER;
+
   const handleJoinPack = useCallback(async (packId: string) => {
     try {
-      const ok = await api.joinPack(packId, CURRENT_USER.id);
+      const ok = await api.joinPack(packId, currentUser.id);
       if (ok) {
         fetchData();
         alert('¡Te has unido a la manada!');
@@ -87,11 +171,11 @@ export default function App() {
     } catch (error) {
       console.error('Error joining pack:', error);
     }
-  }, [fetchData]);
+  }, [fetchData, currentUser.id]);
 
   const handleJoinEvent = useCallback(async (eventId: string) => {
     try {
-      const ok = await api.joinEvent(eventId, CURRENT_USER.id);
+      const ok = await api.joinEvent(eventId, currentUser.id);
       if (ok) {
         fetchData();
         alert('¡Te has unido al evento!');
@@ -99,7 +183,7 @@ export default function App() {
     } catch (error) {
       console.error('Error joining event:', error);
     }
-  }, [fetchData]);
+  }, [fetchData, currentUser.id]);
 
   const handleOpenChat = useCallback((pack: Pack) => {
     setSelectedPack(pack);
@@ -129,13 +213,13 @@ export default function App() {
     const msg: Message = {
       id: uuidv4(),
       packId: selectedPack.id,
-      userId: CURRENT_USER.id,
-      username: CURRENT_USER.username,
+      userId: currentUser.id,
+      username: currentUser.username,
       text,
       timestamp: new Date().toISOString(),
     };
     emit('send-message', msg);
-  }, [selectedPack, emit]);
+  }, [selectedPack, emit, currentUser.id, currentUser.username]);
 
   const handleBackFromChat = useCallback(() => {
     setActiveTab('packs');
@@ -168,7 +252,7 @@ export default function App() {
       case 'events':
         return <EventsView events={events} onJoinEvent={handleJoinEvent} isDesktop={isDesktop} />;
       case 'profile':
-        return <ProfileView user={CURRENT_USER} isDesktop={isDesktop} onLogout={handleLogout} />;
+        return <ProfileView user={currentUser} isDesktop={isDesktop} onLogout={handleLogout} />;
       case 'chat':
         return (
           <ChatView
@@ -187,6 +271,17 @@ export default function App() {
   // --- Auth gate ---
   if (!isAuthenticated) {
     return <LoginView onLogin={handleLoginSuccess} />;
+  }
+
+  // --- Profile setup gate ---
+  if (!isProfileSetup) {
+    return (
+      <ProfileSetupView
+        username={loggedInUser?.username || ''}
+        onComplete={handleProfileSetupComplete}
+        onSkip={handleProfileSetupSkip}
+      />
+    );
   }
 
   // --- Layout selection ---

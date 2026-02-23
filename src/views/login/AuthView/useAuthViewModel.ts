@@ -3,7 +3,7 @@ import type { AuthMode } from '../types';
 import { AuthService, ApiError } from '../../../services/auth.service';
 
 interface UseAuthViewModelProps {
-    onLoginSuccess: (user: { username: string; email: string }) => void;
+    onLoginSuccess: (user: { id?: string; username: string; email: string; profileComplete?: boolean; theriotype?: string; bio?: string; avatar?: string; location?: string; traits?: { name: string; color: string; icon: string }[] }) => void;
 }
 
 export function useAuthViewModel({ onLoginSuccess }: UseAuthViewModelProps) {
@@ -43,7 +43,17 @@ export function useAuthViewModel({ onLoginSuccess }: UseAuthViewModelProps) {
 
                 // Guardar token y continuar
                 localStorage.setItem('token', data.token);
-                onLoginSuccess({ username: data.user.username, email: data.user.email });
+                onLoginSuccess({
+                    id: data.user.id,
+                    username: data.user.username,
+                    email: data.user.email,
+                    profileComplete: data.user.profileComplete,
+                    theriotype: data.user.theriotype,
+                    bio: data.user.bio,
+                    avatar: data.user.avatar,
+                    location: data.user.location,
+                    traits: data.user.traits,
+                });
             } catch (error: any) {
                 if (error instanceof ApiError && (error.status === 401 || error.status === 404 || error.status === 400)) {
                     setFieldError('Correo o contraseña incorrectos');
@@ -66,7 +76,12 @@ export function useAuthViewModel({ onLoginSuccess }: UseAuthViewModelProps) {
             try {
                 const data = await AuthService.register(username, email, password);
 
-                onLoginSuccess({ username: data.username, email: data.email });
+                onLoginSuccess({
+                    id: data.id,
+                    username: data.username,
+                    email: data.email,
+                    profileComplete: false,
+                });
             } catch (error: any) {
                 // Mensajes de error por defecto (fallback)
                 let translatedError = 'Error al crear la cuenta';

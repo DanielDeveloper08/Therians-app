@@ -11,7 +11,7 @@ import type { AuthMode } from '../types';
 import { ToastContainer } from '../components/Toast';
 
 interface AuthViewProps {
-    onLogin: (user: { username: string; email: string }) => void;
+    onLogin: (user: { id?: string; username: string; email: string; profileComplete?: boolean; theriotype?: string; bio?: string; avatar?: string; location?: string; traits?: { name: string; color: string; icon: string }[] }) => void;
 }
 
 function AuthTabSwitch({
