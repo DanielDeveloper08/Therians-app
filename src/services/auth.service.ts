@@ -10,9 +10,6 @@ export class ApiError extends Error {
 
 export const AuthService = {
   async login(email: string, password: string) {
-    console.log("ENV:", import.meta.env);
-    console.log("API:", import.meta.env.VITE_APP_URL_API);
-
     const response = await fetch(
       `${import.meta.env.VITE_APP_URL_API}/auth/login`,
       {
