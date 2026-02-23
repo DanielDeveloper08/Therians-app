@@ -10,7 +10,7 @@ export class ApiError extends Error {
 
 export const AuthService = {
   async login(email: string, password: string) {
-    const response = await fetch(`${import.meta.env.APP_URL_API}/login`, {
+    const response = await fetch(`${import.meta.env.VITE_APP_URL_API}/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
@@ -29,11 +29,14 @@ export const AuthService = {
   },
 
   async register(username: string, email: string, password: string) {
-    const response = await fetch(`${import.meta.env.APP_URL_API}/register`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, email, password }),
-    });
+    const response = await fetch(
+      `${import.meta.env.VITE_APP_URL_API}/register`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, email, password }),
+      },
+    );
 
     const data = await response.json();
 
@@ -45,11 +48,14 @@ export const AuthService = {
   },
 
   async recoverPassword(email: string) {
-    const response = await fetch(`${import.meta.env.APP_URL_API}/recover`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
-    });
+    const response = await fetch(
+      `${import.meta.env.VITE_APP_URL_API}/recover`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      },
+    );
 
     const data = await response.json();
 
@@ -64,7 +70,7 @@ export const AuthService = {
   },
 
   async resetPassword(email: string, code: string, newPassword: string) {
-    const response = await fetch(`${import.meta.env.APP_URL_API}/reset`, {
+    const response = await fetch(`${import.meta.env.VITE_APP_URL_API}/reset`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, code, newPassword }),
