@@ -46,7 +46,7 @@ export function useAuthViewModel({ onLoginSuccess }: UseAuthViewModelProps) {
 
         // Guardar token con expiración (data.user.expiresIn viene en segundos)
         TokenService.saveToken(data.user.token, data.user.expiresIn || 3600);
-        
+
         onLoginSuccess({
           username: data.user.name || email,
           email: email,

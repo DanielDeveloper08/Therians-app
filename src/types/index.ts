@@ -1,10 +1,13 @@
 export interface TherianUser {
   id: string;
   username: string;
+  email?: string;
   theriotype: string;
   bio: string;
   avatar: string;
   location: string;
+  profileComplete?: boolean;
+  traits?: { name: string; color: string; icon: string }[];
 }
 
 export interface Pack {

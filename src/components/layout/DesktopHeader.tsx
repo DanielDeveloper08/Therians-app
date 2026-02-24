@@ -11,11 +11,14 @@ interface DesktopHeaderProps {
 }
 
 const TAB_TITLES: Record<TabId, string> = {
+    login: 'Login',
     home: 'Explorar',
     packs: 'Manadas',
     events: 'Eventos',
     profile: 'Mi Perfil',
     chat: 'Chat',
+    'pack-members': 'Miembros',
+    'member-profile': 'Perfil de Miembro',
 };
 
 export function DesktopHeader({ activeTab, packsCount, eventsCount, selectedPack }: DesktopHeaderProps) {

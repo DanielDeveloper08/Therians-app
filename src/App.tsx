@@ -7,10 +7,7 @@ import { AuthService, TokenService } from '@/services';
 import { useIsDesktop } from '@/hooks/useIsDesktop';
 
 // Types
-import type { TabId, Pack, TherianEvent, Message, PackMember } from '@/types';
-
-// Constants
-import { CURRENT_USER } from '@/constants';
+import type { TabId, Pack, TherianEvent, Message, PackMember, TherianUser } from '@/types';
 
 // Layouts
 import { DesktopLayout } from '@/components/layout/DesktopLayout';
@@ -25,6 +22,8 @@ import { ChatView } from '@/views/chat';
 import { PackMembersView } from '@/views/packMembers';
 import { MemberProfileView } from '@/views/memberProfile';
 import { LoginView } from '@/views/login';
+import { ProfileSetupView } from '@/views/profileSetup';
+import type { ProfileSetupData } from '@/views/profileSetup';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('home');
@@ -35,6 +34,8 @@ export default function App() {
   const [selectedMember, setSelectedMember] = useState<PackMember | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isProfileSetup, setIsProfileSetup] = useState(false);
+  const [loggedInUser, setLoggedInUser] = useState<TherianUser | null>(null);
   const isDesktop = useIsDesktop();
 
   // Verificar token al cargar la aplicación
@@ -63,13 +64,76 @@ export default function App() {
 
   const handleLoginSuccess = useCallback((user: { username: string; email: string }) => {
     setIsAuthenticated(true);
-    setActiveTab('home');
+
+    if (therianUser.profileComplete) {
+      setIsProfileSetup(true);
+      setActiveTab('home');
+    } else {
+      setIsProfileSetup(false);
+    }
   }, []);
+
+  const handleProfileSetupComplete = useCallback(async (data: ProfileSetupData) => {
+    if (!loggedInUser) return;
+
+    try {
+      // Guardar perfil en el backend
+      const updatedUser = await ProfileService.updateProfile(loggedInUser.id, {
+        avatar: data.avatar,
+        theriotype: data.theriotype,
+        bio: data.bio,
+        location: data.location,
+        traits: data.traits,
+      });
+
+      // Actualizar el usuario local
+      setLoggedInUser({
+        ...loggedInUser,
+        avatar: updatedUser.avatar,
+        theriotype: updatedUser.theriotype,
+        bio: updatedUser.bio,
+        location: updatedUser.location,
+        traits: updatedUser.traits,
+        profileComplete: true,
+      });
+    } catch (error) {
+      console.error('Error saving profile to backend:', error);
+      // Fallback: guardar localmente aunque falle el backend
+      setLoggedInUser({
+        ...loggedInUser,
+        avatar: data.avatar,
+        theriotype: data.theriotype,
+        bio: data.bio,
+        location: data.location,
+        traits: data.traits,
+        profileComplete: true,
+      });
+    }
+
+    setIsProfileSetup(true);
+    setActiveTab('home');
+  }, [loggedInUser]);
+
+  const handleProfileSetupSkip = useCallback(async () => {
+    if (loggedInUser) {
+      try {
+        await ProfileService.updateProfile(loggedInUser.id, {});
+      } catch (error) {
+        console.error('Error saving skip to backend:', error);
+      }
+      setLoggedInUser({ ...loggedInUser, profileComplete: true });
+    }
+    setIsProfileSetup(true);
+    setActiveTab('home');
+  }, [loggedInUser]);
 
   const handleLogout = useCallback(() => {
     AuthService.logout();
     setIsAuthenticated(false);
+    setIsProfileSetup(false);
+    setLoggedInUser(null);
     setActiveTab('home');
+    localStorage.removeItem('token');
   }, []);
 
   const handleOpenChat = useCallback((pack: Pack) => {
@@ -126,7 +190,7 @@ export default function App() {
       case 'events':
         return <EventsView events={events} onJoinEvent={() => { }} isDesktop={isDesktop} />;
       case 'profile':
-        return <ProfileView user={CURRENT_USER} isDesktop={isDesktop} onLogout={handleLogout} />;
+        return <ProfileView user={currentUser} isDesktop={isDesktop} onLogout={handleLogout} />;
       case 'chat':
         return (
           <ChatView
@@ -157,6 +221,17 @@ export default function App() {
   // --- Auth gate ---
   if (!isAuthenticated) {
     return <LoginView onLogin={handleLoginSuccess} />;
+  }
+
+  // --- Profile setup gate ---
+  if (!isProfileSetup) {
+    return (
+      <ProfileSetupView
+        username={loggedInUser?.username || ''}
+        onComplete={handleProfileSetupComplete}
+        onSkip={handleProfileSetupSkip}
+      />
+    );
   }
 
   // --- Layout selection ---
