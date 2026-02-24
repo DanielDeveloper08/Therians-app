@@ -1,13 +1,10 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 
-import { v4 as uuidv4 } from 'uuid';
+// Services
+import { AuthService, TokenService } from '@/services';
 
 // Hooks
 import { useIsDesktop } from '@/hooks/useIsDesktop';
-import { useSocket } from '@/hooks/useSocket';
-
-// Services
-import * as api from '@/services/api';
 
 // Types
 import type { TabId, Pack, TherianEvent, Message, PackMember } from '@/types';
@@ -29,8 +26,6 @@ import { PackMembersView } from '@/views/packMembers';
 import { MemberProfileView } from '@/views/memberProfile';
 import { LoginView } from '@/views/login';
 
-import { useEffect } from 'react';
-
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('home');
   const [packs, setPacks] = useState<Pack[]>([]);
@@ -42,64 +37,40 @@ export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const isDesktop = useIsDesktop();
 
+  // Verificar token al cargar la aplicación
+  useEffect(() => {
+    const checkAuth = async () => {
+      const hasToken = TokenService.hasValidToken();
+
+      if (hasToken) {
+        // Verificar el token con el backend
+        const { valid } = await AuthService.verifyToken();
+
+        if (valid) {
+          setIsAuthenticated(true);
+        } else {
+          // Token inválido o expirado
+          TokenService.clearToken();
+          setIsAuthenticated(false);
+        }
+      }
+
+      setIsLoading(false);
+    };
+
+    checkAuth();
+  }, []);
+
   const handleLoginSuccess = useCallback((user: { username: string; email: string }) => {
     setIsAuthenticated(true);
     setActiveTab('home');
   }, []);
 
   const handleLogout = useCallback(() => {
+    AuthService.logout();
     setIsAuthenticated(false);
     setActiveTab('home');
   }, []);
-
-  const { emit } = useSocket((msg) => {
-    setMessages((prev) => [...prev, msg]);
-  });
-
-  const fetchData = useCallback(async () => {
-    try {
-      const [packsData, eventsData] = await Promise.all([
-        api.fetchPacks(),
-        api.fetchEvents(),
-      ]);
-      setPacks(packsData);
-      setEvents(eventsData);
-
-      await api.ensureUserExists(CURRENT_USER);
-    } catch (error) {
-      console.error('Error fetching data:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  const handleJoinPack = useCallback(async (packId: string) => {
-    try {
-      const ok = await api.joinPack(packId, CURRENT_USER.id);
-      if (ok) {
-        fetchData();
-        alert('¡Te has unido a la manada!');
-      }
-    } catch (error) {
-      console.error('Error joining pack:', error);
-    }
-  }, [fetchData]);
-
-  const handleJoinEvent = useCallback(async (eventId: string) => {
-    try {
-      const ok = await api.joinEvent(eventId, CURRENT_USER.id);
-      if (ok) {
-        fetchData();
-        alert('¡Te has unido al evento!');
-      }
-    } catch (error) {
-      console.error('Error joining event:', error);
-    }
-  }, [fetchData]);
 
   const handleOpenChat = useCallback((pack: Pack) => {
     setSelectedPack(pack);
@@ -124,19 +95,6 @@ export default function App() {
     setActiveTab('pack-members');
   }, []);
 
-  const handleSendMessage = useCallback((text: string) => {
-    if (!selectedPack || !text.trim()) return;
-    const msg: Message = {
-      id: uuidv4(),
-      packId: selectedPack.id,
-      userId: CURRENT_USER.id,
-      username: CURRENT_USER.username,
-      text,
-      timestamp: new Date().toISOString(),
-    };
-    emit('send-message', msg);
-  }, [selectedPack, emit]);
-
   const handleBackFromChat = useCallback(() => {
     setActiveTab('packs');
   }, []);
@@ -145,7 +103,7 @@ export default function App() {
   const renderContent = () => {
     switch (activeTab) {
       case 'home':
-        return <HomeView events={events} packs={packs} onJoinEvent={handleJoinEvent} isDesktop={isDesktop} />;
+        return <HomeView events={events} packs={packs} onJoinEvent={() => { }} isDesktop={isDesktop} />;
       case 'packs':
         return <PacksView packs={packs} onViewMembers={handleViewMembers} onOpenChat={handleOpenChat} isDesktop={isDesktop} />;
       case 'pack-members':
@@ -166,7 +124,7 @@ export default function App() {
           />
         ) : null;
       case 'events':
-        return <EventsView events={events} onJoinEvent={handleJoinEvent} isDesktop={isDesktop} />;
+        return <EventsView events={events} onJoinEvent={() => { }} isDesktop={isDesktop} />;
       case 'profile':
         return <ProfileView user={CURRENT_USER} isDesktop={isDesktop} onLogout={handleLogout} />;
       case 'chat':
@@ -174,7 +132,7 @@ export default function App() {
           <ChatView
             pack={selectedPack}
             messages={messages.filter((m) => m.packId === selectedPack?.id)}
-            onSendMessage={handleSendMessage}
+            onSendMessage={() => { }}
             onBack={handleBackFromChat}
             isDesktop={isDesktop}
           />
@@ -183,6 +141,18 @@ export default function App() {
         return null;
     }
   };
+
+  // --- Loading state ---
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-nature-50 to-nature-100">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-nature-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-nature-600 font-medium">Verificando sesión...</p>
+        </div>
+      </div>
+    );
+  }
 
   // --- Auth gate ---
   if (!isAuthenticated) {

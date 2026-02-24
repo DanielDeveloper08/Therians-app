@@ -1,195 +1,235 @@
-import React, { useState, useCallback } from 'react';
-import type { AuthMode } from '../types';
-import { AuthService, ApiError } from '../../../services/auth.service';
+import React, { useState, useCallback } from "react";
+import type { AuthMode } from "../types";
+import { AuthService, ApiError, TokenService } from "@/services";
 
 interface UseAuthViewModelProps {
-    onLoginSuccess: (user: { username: string; email: string }) => void;
+  onLoginSuccess: (user: { username: string; email: string }) => void;
 }
 
 export function useAuthViewModel({ onLoginSuccess }: UseAuthViewModelProps) {
-    const [mode, setMode] = useState<AuthMode>('login');
-    const [showPassword, setShowPassword] = useState(false);
+  const [mode, setMode] = useState<AuthMode>("login");
+  const [showPassword, setShowPassword] = useState(false);
 
-    // Form fields
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [username, setUsername] = useState('');
-    const [recoverEmail, setRecoverEmail] = useState('');
-    const [recoveryCode, setRecoveryCode] = useState('');
-    const [newPassword, setNewPassword] = useState('');
-    const [recoverSent, setRecoverSent] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
+  // Form fields
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [username, setUsername] = useState("");
+  const [recoverEmail, setRecoverEmail] = useState("");
+  const [recoveryCode, setRecoveryCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [recoverSent, setRecoverSent] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const [fieldError, setFieldError] = useState<string | null>(null);
-    const [globalError, setGlobalError] = useState<{ message: string; type: 'error' | 'success' | 'info' } | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [globalError, setGlobalError] = useState<{
+    message: string;
+    type: "error" | "success" | "info";
+  } | null>(null);
 
-    const clearErrors = () => {
-        setFieldError(null);
-        setGlobalError(null);
-    };
+  const clearErrors = () => {
+    setFieldError(null);
+    setGlobalError(null);
+  };
 
-    const togglePassword = useCallback(() => {
-        setShowPassword((prev) => !prev);
-    }, []);
+  const togglePassword = useCallback(() => {
+    setShowPassword((prev) => !prev);
+  }, []);
 
-    const handleLogin = useCallback(
-        async (e: React.FormEvent) => {
-            e.preventDefault();
-            if (!email || !password) return;
-            setIsSubmitting(true);
-            clearErrors();
-            try {
-                const data = await AuthService.login(email, password);
+  const handleLogin = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!email || !password) return;
+      setIsSubmitting(true);
+      clearErrors();
+      try {
+        const data = await AuthService.login(email, password);
 
-                // Guardar token y continuar
-                localStorage.setItem('token', data.token);
-                onLoginSuccess({ username: data.user.username, email: data.user.email });
-            } catch (error: any) {
-                if (error instanceof ApiError && (error.status === 401 || error.status === 404 || error.status === 400)) {
-                    setFieldError('Correo o contraseña incorrectos');
-                } else {
-                    setGlobalError({ message: 'Error al iniciar sesión', type: 'error' });
-                }
-            } finally {
-                setIsSubmitting(false);
-            }
-        },
-        [email, password, onLoginSuccess],
-    );
+        // Guardar token con expiración (data.user.expiresIn viene en segundos)
+        TokenService.saveToken(data.user.token, data.user.expiresIn || 3600);
+        
+        onLoginSuccess({
+          username: data.user.name || email,
+          email: email,
+        });
+      } catch (error: any) {
+        if (
+          error instanceof ApiError &&
+          (error.status === 401 || error.status === 404 || error.status === 400)
+        ) {
+          setFieldError("Correo o contraseña incorrectos");
+        } else {
+          setGlobalError({ message: "Error al iniciar sesión", type: "error" });
+        }
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    [email, password, onLoginSuccess],
+  );
 
-    const handleRegister = useCallback(
-        async (e: React.FormEvent) => {
-            e.preventDefault();
-            if (!email || !password || !username) return;
-            setIsSubmitting(true);
-            clearErrors();
-            try {
-                const data = await AuthService.register(username, email, password);
+  const handleRegister = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!email || !password || !username) return;
+      setIsSubmitting(true);
+      clearErrors();
+      try {
+        const data = await AuthService.register(username, email, password);
 
-                onLoginSuccess({ username: data.username, email: data.email });
-            } catch (error: any) {
-                // Mensajes de error por defecto (fallback)
-                let translatedError = 'Error al crear la cuenta';
+        // Guardar token si el registro lo devuelve
+        if (data.user?.token) {
+          TokenService.saveToken(data.user.token, data.user.expiresIn || 3600);
+        }
 
-                // Si viene del backend en inglés, lo transformamos con lenguaje directo
-                const msgLower = error.message ? error.message.toLowerCase() : '';
-                if (msgLower.includes('email') && msgLower.includes('exist')) {
-                    translatedError = 'Este correo ya está registrado';
-                } else if (msgLower.includes('username') || msgLower.includes('user')) {
-                    translatedError = 'El nombre de usuario no está disponible';
-                } else if (msgLower.includes('password') && msgLower.includes('short')) {
-                    translatedError = 'Contraseña muy corta (mín. 8 caracteres)';
-                }
+        onLoginSuccess({ username: data.user?.name || username, email: email });
+      } catch (error: any) {
+        // Mensajes de error por defecto (fallback)
+        let translatedError = "Error al crear la cuenta";
 
-                if (error instanceof ApiError && (error.status === 400 || error.status === 409)) {
-                    setFieldError(translatedError);
-                } else {
-                    setFieldError(translatedError);
-                }
-            } finally {
-                setIsSubmitting(false);
-            }
-        },
-        [email, password, username, onLoginSuccess],
-    );
+        // Si viene del backend en inglés, lo transformamos con lenguaje directo
+        const msgLower = error.message ? error.message.toLowerCase() : "";
+        if (msgLower.includes("email") && msgLower.includes("exist")) {
+          translatedError = "Este correo ya está registrado";
+        } else if (msgLower.includes("username") || msgLower.includes("user")) {
+          translatedError = "El nombre de usuario no está disponible";
+        } else if (
+          msgLower.includes("password") &&
+          msgLower.includes("short")
+        ) {
+          translatedError = "Contraseña muy corta (mín. 8 caracteres)";
+        }
 
-    const handleRecover = useCallback(
-        async (e: React.FormEvent) => {
-            e.preventDefault();
-            if (!recoverEmail) return;
-            setIsSubmitting(true);
-            clearErrors();
-            try {
-                const data = await AuthService.recoverPassword(recoverEmail);
+        if (
+          error instanceof ApiError &&
+          (error.status === 400 || error.status === 409)
+        ) {
+          setFieldError(translatedError);
+        } else {
+          setFieldError(translatedError);
+        }
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    [email, password, username, onLoginSuccess],
+  );
 
-                setRecoverSent(true);
-                // Opcional: mostrar un mensaje con el código si estamos en desarrollo
-                console.log('Recovery response:', data);
-                setGlobalError({ message: 'Enlace de recuperación enviado', type: 'success' });
-            } catch (error: any) {
-                setGlobalError({ message: 'Error al enviar de correo de recuperación', type: 'error' });
-            } finally {
-                setIsSubmitting(false);
-            }
-        },
-        [recoverEmail],
-    );
+  const handleRecover = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!recoverEmail) return;
+      setIsSubmitting(true);
+      clearErrors();
+      try {
+        const data = await AuthService.recoverPassword(recoverEmail);
 
-    const handleResetPassword = useCallback(
-        async (e: React.FormEvent) => {
-            e.preventDefault();
-            if (!recoverEmail || !recoveryCode || !newPassword) return;
-            setIsSubmitting(true);
-            clearErrors();
-            try {
-                await AuthService.resetPassword(recoverEmail, recoveryCode, newPassword);
-                
-                // Reseteo exitoso
-                setRecoverSent(false);
-                setMode('login');
-                setGlobalError({ message: 'Contraseña actualizada. Ahora puedes iniciar sesión.', type: 'success' });
-            } catch (error: any) {
-                 if (error instanceof ApiError && error.status === 400) {
-                     setGlobalError({ message: 'Código incorrecto o inválido', type: 'error' });
-                 } else {
-                     setGlobalError({ message: 'Error al restablecer la contraseña', type: 'error' });
-                 }
-            } finally {
-                setIsSubmitting(false);
-            }
-        },
-        [recoverEmail, recoveryCode, newPassword],
-    );
+        setRecoverSent(true);
+        // Opcional: mostrar un mensaje con el código si estamos en desarrollo
+        console.log("Recovery response:", data);
+        setGlobalError({
+          message: "Enlace de recuperación enviado",
+          type: "success",
+        });
+      } catch (error: any) {
+        setGlobalError({
+          message: "Error al enviar de correo de recuperación",
+          type: "error",
+        });
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    [recoverEmail],
+  );
 
-    const goToLogin = useCallback(() => {
-        setMode('login');
+  const handleResetPassword = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!recoverEmail || !recoveryCode || !newPassword) return;
+      setIsSubmitting(true);
+      clearErrors();
+      try {
+        await AuthService.resetPassword(
+          recoverEmail,
+          recoveryCode,
+          newPassword,
+        );
+
+        // Reseteo exitoso
         setRecoverSent(false);
-        clearErrors();
-    }, []);
+        setMode("login");
+        setGlobalError({
+          message: "Contraseña actualizada. Ahora puedes iniciar sesión.",
+          type: "success",
+        });
+      } catch (error: any) {
+        if (error instanceof ApiError && error.status === 400) {
+          setGlobalError({
+            message: "Código incorrecto o inválido",
+            type: "error",
+          });
+        } else {
+          setGlobalError({
+            message: "Error al restablecer la contraseña",
+            type: "error",
+          });
+        }
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    [recoverEmail, recoveryCode, newPassword],
+  );
 
-    const goToRegister = useCallback(() => {
-        setMode('register');
-        clearErrors();
-    }, []);
+  const goToLogin = useCallback(() => {
+    setMode("login");
+    setRecoverSent(false);
+    clearErrors();
+  }, []);
 
-    const goToRecover = useCallback(() => {
-        setMode('recover');
-        clearErrors();
-    }, []);
+  const goToRegister = useCallback(() => {
+    setMode("register");
+    clearErrors();
+  }, []);
 
-    return {
-        // State
-        mode,
-        showPassword,
-        email,
-        password,
-        username,
-        recoverEmail,
-        recoveryCode,
-        newPassword,
-        recoverSent,
-        isSubmitting,
-        fieldError,
-        globalError,
+  const goToRecover = useCallback(() => {
+    setMode("recover");
+    clearErrors();
+  }, []);
 
-        // Setters
-        setEmail,
-        setPassword,
-        setUsername,
-        setRecoverEmail,
-        setRecoveryCode,
-        setNewPassword,
-        setGlobalError,
-        setFieldError,
+  return {
+    // State
+    mode,
+    showPassword,
+    email,
+    password,
+    username,
+    recoverEmail,
+    recoveryCode,
+    newPassword,
+    recoverSent,
+    isSubmitting,
+    fieldError,
+    globalError,
 
-        // Actions
-        togglePassword,
-        handleLogin,
-        handleRegister,
-        handleRecover,
-        handleResetPassword,
-        goToLogin,
-        goToRegister,
-        goToRecover,
-    };
+    // Setters
+    setEmail,
+    setPassword,
+    setUsername,
+    setRecoverEmail,
+    setRecoveryCode,
+    setNewPassword,
+    setGlobalError,
+    setFieldError,
+
+    // Actions
+    togglePassword,
+    handleLogin,
+    handleRegister,
+    handleRecover,
+    handleResetPassword,
+    goToLogin,
+    goToRegister,
+    goToRecover,
+  };
 }
