@@ -26,7 +26,18 @@ import { LoginView } from '@/views/login';
 import { ProfileSetupView } from '@/views/profileSetup';
 import type { ProfileSetupData } from '@/views/profileSetup';
 
+const getStoredUser = (): TherianUser | null => {
+  try {
+    const raw = localStorage.getItem("auth_user");
+    if (!raw) return null;
+    return JSON.parse(raw) as TherianUser;
+  } catch {
+    return null;
+  }
+};
+
 export default function App() {
+  const storedUser = getStoredUser();
   const [activeTab, setActiveTab] = useState<TabId>('home');
   const [packs, setPacks] = useState<Pack[]>([]);
   const [events, setEvents] = useState<TherianEvent[]>([]);
@@ -36,8 +47,8 @@ export default function App() {
   const [selectedMember, setSelectedMember] = useState<PackMember | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isProfileSetup, setIsProfileSetup] = useState(JSON.parse(localStorage.getItem("auth_user") || "{}").profileComplete || false);
-  const [loggedInUser, setLoggedInUser] = useState<TherianUser | null>(null);
+  const [isProfileSetup, setIsProfileSetup] = useState(Boolean(storedUser?.profileComplete));
+  const [loggedInUser, setLoggedInUser] = useState<TherianUser | null>(storedUser);
   const isDesktop = useIsDesktop();
 
   // Verificar token al cargar la aplicación
@@ -51,6 +62,11 @@ export default function App() {
 
         if (valid) {
           setIsAuthenticated(true);
+          const userFromStorage = getStoredUser();
+          if (userFromStorage) {
+            setLoggedInUser(userFromStorage);
+            setIsProfileSetup(Boolean(userFromStorage.profileComplete));
+          }
         } else {
           // Token inválido o expirado
           TokenService.clearToken();
@@ -64,10 +80,16 @@ export default function App() {
     checkAuth();
   }, []);
 
-  const handleLoginSuccess = useCallback((user: { username: string; email: string }) => {
+  const handleLoginSuccess = useCallback((_user: { username: string; email: string }) => {
     setIsAuthenticated(true);
 
-    if (JSON.parse(localStorage.getItem("auth_user") || "{}").profileComplete) {
+    const userFromStorage = getStoredUser();
+    if (userFromStorage) {
+      setLoggedInUser(userFromStorage);
+      setIsProfileSetup(Boolean(userFromStorage.profileComplete));
+    }
+
+    if (userFromStorage?.profileComplete) {
       setIsProfileSetup(true);
       setActiveTab('home');
     } else {
