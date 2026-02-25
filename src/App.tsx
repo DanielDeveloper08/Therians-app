@@ -11,7 +11,7 @@ import * as api from '@/services/api';
 import { ProfileService } from '@/services/profile.service';
 
 // Types
-import type { TabId, Pack, TherianEvent, Message, PackMember, TherianUser } from '@/types';
+import type { TabId, Pack, TherianEvent, Message, PackMember, TherianUser, Post } from '@/types';
 
 // Constants
 import { CURRENT_USER } from '@/constants';
@@ -28,6 +28,7 @@ import { ProfileView } from '@/views/profile';
 import { ChatView } from '@/views/chat';
 import { PackMembersView } from '@/views/packMembers';
 import { MemberProfileView } from '@/views/memberProfile';
+import { CreatePostView } from '@/views/createPost';
 import { LoginView } from '@/views/login';
 import { ProfileSetupView } from '@/views/profileSetup';
 import type { ProfileSetupData } from '@/views/profileSetup';
@@ -38,6 +39,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('home');
   const [packs, setPacks] = useState<Pack[]>([]);
   const [events, setEvents] = useState<TherianEvent[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [selectedPack, setSelectedPack] = useState<Pack | null>(null);
   const [selectedMember, setSelectedMember] = useState<PackMember | null>(null);
@@ -161,6 +163,21 @@ export default function App() {
   // Obtener el usuario efectivo para usar en la app
   const currentUser: TherianUser = loggedInUser || CURRENT_USER;
 
+  const handlePostCreated = useCallback((data: { imageUrl: string; comment: string }) => {
+    const newPost: Post = {
+      id: uuidv4(),
+      userId: currentUser.id,
+      username: currentUser.username,
+      userAvatar: currentUser.avatar,
+      imageUrl: data.imageUrl,
+      comment: data.comment,
+      timestamp: new Date().toISOString(),
+      likes: 0,
+    };
+    setPosts(prev => [newPost, ...prev]);
+    setActiveTab('home');
+  }, [currentUser]);
+
   const handleJoinPack = useCallback(async (packId: string) => {
     try {
       const ok = await api.joinPack(packId, currentUser.id);
@@ -229,7 +246,7 @@ export default function App() {
   const renderContent = () => {
     switch (activeTab) {
       case 'home':
-        return <HomeView events={events} packs={packs} onJoinEvent={handleJoinEvent} isDesktop={isDesktop} />;
+        return <HomeView events={events} packs={packs} posts={posts} onJoinEvent={handleJoinEvent} isDesktop={isDesktop} />;
       case 'packs':
         return <PacksView packs={packs} onViewMembers={handleViewMembers} onOpenChat={handleOpenChat} isDesktop={isDesktop} />;
       case 'pack-members':
@@ -263,6 +280,8 @@ export default function App() {
             isDesktop={isDesktop}
           />
         );
+      case 'create-post':
+        return <CreatePostView onPostCreated={handlePostCreated} onCancel={() => setActiveTab('home')} isDesktop={isDesktop} />;
       default:
         return null;
     }
