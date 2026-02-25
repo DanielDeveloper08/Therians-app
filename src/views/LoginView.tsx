@@ -332,7 +332,6 @@ export function LoginView({ onLogin }: LoginViewProps) {
         e.preventDefault();
         if (!email || !password) return;
         setIsSubmitting(true);
-        // Simulate API call
         await new Promise((r) => setTimeout(r, 1200));
         setIsSubmitting(false);
         onLogin({ username: email.split('@')[0], email });
