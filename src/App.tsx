@@ -62,37 +62,26 @@ export default function App() {
           }
         } else {
           // Token inválido o expirado
-          TokenService.clearToken();
-          setIsAuthenticated(false);
-        }
-      }
+          const userFromStorage = getStoredUser();
+          if (userFromStorage) {
+            setLoggedInUser(userFromStorage);
+            setIsProfileSetup(Boolean(userFromStorage.profileComplete));
+            try {
+              const storedUser = JSON.parse(localStorage.getItem("auth_user") || "{}");
+              if (storedUser && storedUser.username) {
+                setLoggedInUser(storedUser as TherianUser);
+              }
+            } catch (e) {
+              console.error('Error parsing stored user:', e);
+            }
 
-      setIsLoading(false);
-    };
-
-    checkAuth();
-  }, []);
-
-  const handleLoginSuccess = useCallback((user: { username: string; email: string }) => {
-    setIsAuthenticated(true);
-
-    // Cargar usuario desde localStorage
-    try {
-      const storedUser = JSON.parse(localStorage.getItem("auth_user") || "{}");
-      if (storedUser && storedUser.username) {
-        setLoggedInUser(storedUser as TherianUser);
-      }
-    } catch (e) {
-      console.error('Error parsing stored user:', e);
-    }
-
-    if (JSON.parse(localStorage.getItem("auth_user") || "{}").profileComplete) {
-      setIsProfileSetup(true);
-      setActiveTab('home');
-    } else {
-      setIsProfileSetup(false);
-    }
-  }, []);
+            if (JSON.parse(localStorage.getItem("auth_user") || "{}").profileComplete) {
+              setIsProfileSetup(true);
+              setActiveTab('home');
+            } else {
+              setIsProfileSetup(false);
+            }
+          }, []);
 
   const handleProfileSetupComplete = useCallback(async (data: ProfileSetupData) => {
     if (loggedInUser) {
