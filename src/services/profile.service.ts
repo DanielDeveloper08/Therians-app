@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://localhost:3000/api/users';
+import { UrlService } from ".";
 
 export interface UserProfile {
   id: string;
@@ -14,37 +14,40 @@ export interface UserProfile {
 
 export const ProfileService = {
   async getProfile(userId: string): Promise<UserProfile> {
-    const response = await fetch(`${API_BASE_URL}/profile/${userId}`, {
+    const response = await fetch(`${UrlService.api}/profile/${userId}`, {
       headers: {
-        'Authorization': `Bearer ${localStorage.getItem('token') || ''}`,
+        Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
       },
     });
 
     if (!response.ok) {
-      throw new Error('Failed to fetch profile');
+      throw new Error("Failed to fetch profile");
     }
 
     return response.json();
   },
 
-  async updateProfile(userId: string, data: {
-    avatar?: string;
-    theriotype?: string;
-    bio?: string;
-    location?: string;
-    traits?: { name: string; color: string; icon: string }[];
-  }): Promise<UserProfile> {
-    const response = await fetch(`${API_BASE_URL}/profile/${userId}`, {
-      method: 'PUT',
+  async updateProfile(
+    userId: string,
+    data: {
+      avatar?: string;
+      theriotype?: string;
+      bio?: string;
+      location?: string;
+      traits?: { name: string; color: string; icon: string }[];
+    },
+  ): Promise<UserProfile> {
+    const response = await fetch(`${UrlService.api}/profile/${userId}`, {
+      method: "PUT",
       headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${localStorage.getItem('token') || ''}`,
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
       },
       body: JSON.stringify(data),
     });
 
     if (!response.ok) {
-      throw new Error('Failed to update profile');
+      throw new Error("Failed to update profile");
     }
 
     return response.json();

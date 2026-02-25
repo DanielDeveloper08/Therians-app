@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 
 // Services
-import { AuthService, TokenService } from '@/services';
+import { AuthService, TokenService, ProfileService } from '@/services';
 
 // Hooks
 import { useIsDesktop } from '@/hooks/useIsDesktop';
@@ -225,7 +225,7 @@ export default function App() {
           />
         );
       case 'create-post':
-        return <CreatePostView onPostCreated={handlePostCreated} onCancel={() => setActiveTab('home')} isDesktop={isDesktop} />;
+        return <CreatePostView onPostCreated={() => { }} onCancel={() => setActiveTab('home')} isDesktop={isDesktop} />;
       default:
         return null;
     }
