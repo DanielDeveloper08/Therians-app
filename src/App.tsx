@@ -86,7 +86,6 @@ export default function App() {
     const userFromStorage = getStoredUser();
     if (userFromStorage) {
       setLoggedInUser(userFromStorage);
-      setIsProfileSetup(Boolean(userFromStorage.profileComplete));
     }
 
     if (userFromStorage?.profileComplete) {
@@ -191,7 +190,7 @@ export default function App() {
   const renderContent = () => {
     switch (activeTab) {
       case 'home':
-        return <HomeView events={events} packs={packs} onJoinEvent={() => { }} isDesktop={isDesktop} />;
+        return <HomeView events={events} packs={packs} posts={posts} onJoinEvent={() => { }} isDesktop={isDesktop} />;
       case 'packs':
         return <PacksView packs={packs} onViewMembers={handleViewMembers} onOpenChat={handleOpenChat} isDesktop={isDesktop} />;
       case 'pack-members':
