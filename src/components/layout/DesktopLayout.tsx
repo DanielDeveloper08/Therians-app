@@ -24,6 +24,7 @@ export function DesktopLayout({ activeTab, onTabChange, packsCount, eventsCount,
                     packsCount={packsCount}
                     eventsCount={eventsCount}
                     selectedPack={selectedPack}
+                    onTabChange={onTabChange}
                 />
 
                 <main className="flex-1 overflow-y-auto">

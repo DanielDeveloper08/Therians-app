@@ -51,4 +51,15 @@ export interface Message {
   timestamp: string;
 }
 
-export type TabId = 'login' | 'home' | 'packs' | 'events' | 'profile' | 'chat' | 'pack-members' | 'member-profile';
+export interface Post {
+  id: string;
+  userId: string;
+  username: string;
+  userAvatar: string;
+  imageUrl: string;
+  comment: string;
+  timestamp: string;
+  likes: number;
+}
+
+export type TabId = 'login' | 'home' | 'packs' | 'events' | 'profile' | 'chat' | 'pack-members' | 'member-profile' | 'create-post';

@@ -13,7 +13,7 @@ interface MobileLayoutProps {
 export function MobileLayout({ activeTab, onTabChange, children }: MobileLayoutProps) {
     return (
         <div className="mobile-container">
-            <MobileHeader />
+            <MobileHeader onTabChange={onTabChange} />
 
             <main className="flex-1 overflow-y-auto pb-24">
                 <AnimatePresence mode="wait">

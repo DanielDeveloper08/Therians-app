@@ -7,7 +7,7 @@ import { AuthService, TokenService } from '@/services';
 import { useIsDesktop } from '@/hooks/useIsDesktop';
 
 // Types
-import type { TabId, Pack, TherianEvent, Message, PackMember, TherianUser } from '@/types';
+import type { TabId, Pack, TherianEvent, Message, PackMember, TherianUser, Post } from '@/types';
 
 // Layouts
 import { DesktopLayout } from '@/components/layout/DesktopLayout';
@@ -21,6 +21,7 @@ import { ProfileView } from '@/views/profile';
 import { ChatView } from '@/views/chat';
 import { PackMembersView } from '@/views/packMembers';
 import { MemberProfileView } from '@/views/memberProfile';
+import { CreatePostView } from '@/views/createPost';
 import { LoginView } from '@/views/login';
 import { ProfileSetupView } from '@/views/profileSetup';
 import type { ProfileSetupData } from '@/views/profileSetup';
@@ -29,6 +30,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('home');
   const [packs, setPacks] = useState<Pack[]>([]);
   const [events, setEvents] = useState<TherianEvent[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [selectedPack, setSelectedPack] = useState<Pack | null>(null);
   const [selectedMember, setSelectedMember] = useState<PackMember | null>(null);
@@ -201,6 +203,8 @@ export default function App() {
             isDesktop={isDesktop}
           />
         );
+      case 'create-post':
+        return <CreatePostView onPostCreated={handlePostCreated} onCancel={() => setActiveTab('home')} isDesktop={isDesktop} />;
       default:
         return null;
     }
