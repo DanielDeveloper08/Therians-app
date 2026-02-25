@@ -6,11 +6,13 @@ export const TokenService = {
    * Guarda el token en localStorage con su tiempo de expiración
    * @param token - Token JWT del backend
    * @param expiresIn - Tiempo de expiración en segundos (default: 3600 = 1 hora)
+   * @param user - Datos del usuario autenticado
    */
-  saveToken(token: string, expiresIn: number = 3600): void {
+  saveToken(token: string, expiresIn: number = 3600, user: any): void {
     const expiresAt = Date.now() + expiresIn * 1000; // Convertir a milisegundos
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(EXPIRY_KEY, expiresAt.toString());
+    localStorage.setItem("auth_user", JSON.stringify(user));
   },
 
   /**
@@ -50,6 +52,7 @@ export const TokenService = {
   clearToken(): void {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(EXPIRY_KEY);
+    localStorage.removeItem("auth_user");
   },
 
   /**

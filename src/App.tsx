@@ -36,7 +36,7 @@ export default function App() {
   const [selectedMember, setSelectedMember] = useState<PackMember | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isProfileSetup, setIsProfileSetup] = useState(false);
+  const [isProfileSetup, setIsProfileSetup] = useState(JSON.parse(localStorage.getItem("auth_user") || "{}").profileComplete || false);
   const [loggedInUser, setLoggedInUser] = useState<TherianUser | null>(null);
   const isDesktop = useIsDesktop();
 
@@ -67,7 +67,7 @@ export default function App() {
   const handleLoginSuccess = useCallback((user: { username: string; email: string }) => {
     setIsAuthenticated(true);
 
-    if (therianUser.profileComplete) {
+    if (JSON.parse(localStorage.getItem("auth_user") || "{}").profileComplete) {
       setIsProfileSetup(true);
       setActiveTab('home');
     } else {
@@ -192,7 +192,9 @@ export default function App() {
       case 'events':
         return <EventsView events={events} onJoinEvent={() => { }} isDesktop={isDesktop} />;
       case 'profile':
-        return <ProfileView user={currentUser} isDesktop={isDesktop} onLogout={handleLogout} />;
+        return loggedInUser ? (
+          <ProfileView user={loggedInUser} isDesktop={isDesktop} onLogout={handleLogout} />
+        ) : null;
       case 'chat':
         return (
           <ChatView
