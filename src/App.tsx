@@ -51,6 +51,15 @@ export default function App() {
 
         if (valid) {
           setIsAuthenticated(true);
+          // Cargar usuario desde localStorage
+          try {
+            const storedUser = JSON.parse(localStorage.getItem("auth_user") || "{}");
+            if (storedUser && storedUser.username) {
+              setLoggedInUser(storedUser as TherianUser);
+            }
+          } catch (e) {
+            console.error('Error parsing stored user:', e);
+          }
         } else {
           // Token inválido o expirado
           TokenService.clearToken();
@@ -67,6 +76,16 @@ export default function App() {
   const handleLoginSuccess = useCallback((user: { username: string; email: string }) => {
     setIsAuthenticated(true);
 
+    // Cargar usuario desde localStorage
+    try {
+      const storedUser = JSON.parse(localStorage.getItem("auth_user") || "{}");
+      if (storedUser && storedUser.username) {
+        setLoggedInUser(storedUser as TherianUser);
+      }
+    } catch (e) {
+      console.error('Error parsing stored user:', e);
+    }
+
     if (JSON.parse(localStorage.getItem("auth_user") || "{}").profileComplete) {
       setIsProfileSetup(true);
       setActiveTab('home');
@@ -76,42 +95,53 @@ export default function App() {
   }, []);
 
   const handleProfileSetupComplete = useCallback(async (data: ProfileSetupData) => {
-    if (!loggedInUser) return;
+    if (loggedInUser) {
+      try {
+        // Guardar perfil en el backend
+        const updatedUser = await ProfileService.updateProfile(loggedInUser.id, {
+          avatar: data.avatar,
+          theriotype: data.theriotype,
+          bio: data.bio,
+          location: data.location,
+          traits: data.traits,
+        });
 
-    try {
-      // Guardar perfil en el backend
-      const updatedUser = await ProfileService.updateProfile(loggedInUser.id, {
-        avatar: data.avatar,
-        theriotype: data.theriotype,
-        bio: data.bio,
-        location: data.location,
-        traits: data.traits,
-      });
-
-      // Actualizar el usuario local
-      setLoggedInUser({
-        ...loggedInUser,
-        avatar: updatedUser.avatar,
-        theriotype: updatedUser.theriotype,
-        bio: updatedUser.bio,
-        location: updatedUser.location,
-        traits: updatedUser.traits,
-        profileComplete: true,
-      });
-    } catch (error) {
-      console.error('Error saving profile to backend:', error);
-      // Fallback: guardar localmente aunque falle el backend
-      setLoggedInUser({
-        ...loggedInUser,
-        avatar: data.avatar,
-        theriotype: data.theriotype,
-        bio: data.bio,
-        location: data.location,
-        traits: data.traits,
-        profileComplete: true,
-      });
+        // Actualizar el usuario local
+        setLoggedInUser({
+          ...loggedInUser,
+          avatar: updatedUser.avatar,
+          theriotype: updatedUser.theriotype,
+          bio: updatedUser.bio,
+          location: updatedUser.location,
+          traits: updatedUser.traits,
+          profileComplete: true,
+        });
+      } catch (error) {
+        console.error('Error saving profile to backend:', error);
+        // Fallback: guardar localmente aunque falle el backend
+        setLoggedInUser({
+          ...loggedInUser,
+          avatar: data.avatar,
+          theriotype: data.theriotype,
+          bio: data.bio,
+          location: data.location,
+          traits: data.traits,
+          profileComplete: true,
+        });
+      }
+    } else {
+      console.warn('loggedInUser is null, skipping backend save');
     }
 
+    // Actualizar auth_user en localStorage para persistir el estado
+    try {
+      const storedUser = JSON.parse(localStorage.getItem("auth_user") || "{}");
+      localStorage.setItem("auth_user", JSON.stringify({ ...storedUser, profileComplete: true }));
+    } catch (e) {
+      console.error('Error updating stored user:', e);
+    }
+
+    // Siempre navegar al home, incluso si no hay loggedInUser
     setIsProfileSetup(true);
     setActiveTab('home');
   }, [loggedInUser]);
