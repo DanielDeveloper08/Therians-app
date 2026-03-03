@@ -8,6 +8,9 @@ export interface TherianUser {
   location: string;
   profileComplete?: boolean;
   traits?: { name: string; color: string; icon: string }[];
+  isPublic?: boolean;
+  role?: string;
+  isSuspended?: boolean;
 }
 
 export interface Pack {
@@ -51,15 +54,66 @@ export interface Message {
   timestamp: string;
 }
 
+export interface PostComment {
+  id: string;
+  userId: string;
+  username?: string;
+  userAvatar?: string;
+  text: string;
+  timestamp: string;
+}
+
+export interface PostReaction {
+  id: string;
+  userId: string;
+  type: string;
+}
+
 export interface Post {
   id: string;
   userId: string;
   username: string;
   userAvatar: string;
-  imageUrl: string;
-  comment: string;
+  imageUrl?: string;
+  content: string;
+  category: string;
   timestamp: string;
-  likes: number;
+  likes?: number; // legacy
+  comments: PostComment[];
+  reactions: PostReaction[];
 }
 
-export type TabId = 'login' | 'home' | 'packs' | 'events' | 'profile' | 'chat' | 'pack-members' | 'member-profile' | 'create-post';
+export interface DiaryEntry {
+  id: string;
+  userId: string;
+  content: string;
+  title: string;
+  mood: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReportItem {
+  id: string;
+  reporterUsername: string;
+  postId: string;
+  postContent: string;
+  postUserId: string;
+  postUsername: string;
+  reason: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface AdminUser {
+  id: string;
+  username: string;
+  email?: string;
+  theriotype?: string;
+  avatar?: string;
+  role: string;
+  isSuspended: boolean;
+  profileComplete: boolean;
+}
+
+export type TabId = 'login' | 'home' | 'packs' | 'events' | 'profile' | 'chat' | 'pack-members' | 'member-profile' | 'create-post' | 'diary' | 'admin';

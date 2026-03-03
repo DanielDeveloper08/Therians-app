@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect } from 'react';
 
 // Services
-import { AuthService, TokenService } from '@/services';
+import { AuthService, TokenService, PostService } from '@/services';
+import { ProfileService } from '@/services/profile.service';
 
 // Hooks
 import { useIsDesktop } from '@/hooks/useIsDesktop';
@@ -25,6 +26,19 @@ import { CreatePostView } from '@/views/createPost';
 import { LoginView } from '@/views/login';
 import { ProfileSetupView } from '@/views/profileSetup';
 import type { ProfileSetupData } from '@/views/profileSetup';
+
+// Helper para obtener usuario almacenado
+function getStoredUser(): TherianUser | null {
+  try {
+    const storedUser = JSON.parse(localStorage.getItem("auth_user") || "{}");
+    if (storedUser && storedUser.username) {
+      return storedUser as TherianUser;
+    }
+  } catch (e) {
+    console.error('Error parsing stored user:', e);
+  }
+  return null;
+}
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('home');
@@ -52,36 +66,111 @@ export default function App() {
         if (valid) {
           setIsAuthenticated(true);
           // Cargar usuario desde localStorage
-          try {
-            const storedUser = JSON.parse(localStorage.getItem("auth_user") || "{}");
-            if (storedUser && storedUser.username) {
-              setLoggedInUser(storedUser as TherianUser);
-            }
-          } catch (e) {
-            console.error('Error parsing stored user:', e);
-          }
-        } else {
-          // Token inválido o expirado
           const userFromStorage = getStoredUser();
           if (userFromStorage) {
             setLoggedInUser(userFromStorage);
             setIsProfileSetup(Boolean(userFromStorage.profileComplete));
-            try {
-              const storedUser = JSON.parse(localStorage.getItem("auth_user") || "{}");
-              if (storedUser && storedUser.username) {
-                setLoggedInUser(storedUser as TherianUser);
-              }
-            } catch (e) {
-              console.error('Error parsing stored user:', e);
-            }
+          }
 
-            if (JSON.parse(localStorage.getItem("auth_user") || "{}").profileComplete) {
-              setIsProfileSetup(true);
-              setActiveTab('home');
-            } else {
-              setIsProfileSetup(false);
-            }
-          }, []);
+          // Cargar posts
+          try {
+            const fetchedPosts = await PostService.getPosts();
+            setPosts(fetchedPosts);
+          } catch (e) {
+            console.error("Failed to load posts", e);
+          }
+        } else {
+          // Token inválido o expirado
+          TokenService.clearToken();
+          setIsAuthenticated(false);
+        }
+      } else {
+        setIsAuthenticated(false);
+      }
+
+      setIsLoading(false);
+    };
+
+    checkAuth();
+  }, []);
+
+  // Handler para login exitoso
+  const handleLoginSuccess = useCallback((user: { id?: string; username: string; email: string; profileComplete?: boolean; theriotype?: string; bio?: string; avatar?: string; location?: string; traits?: { name: string; color: string; icon: string }[] }) => {
+    const therianUser: TherianUser = {
+      id: user.id || '',
+      username: user.username,
+      email: user.email,
+      theriotype: user.theriotype || '',
+      bio: user.bio || '',
+      avatar: user.avatar || '',
+      location: user.location || '',
+      profileComplete: user.profileComplete,
+      traits: user.traits,
+    };
+
+    // Save to localStorage immediately so that it persists
+    localStorage.setItem("auth_user", JSON.stringify(therianUser));
+
+    setIsAuthenticated(true);
+    setLoggedInUser(therianUser);
+    setIsProfileSetup(Boolean(user.profileComplete));
+
+    if (user.profileComplete) {
+      setActiveTab('home');
+    }
+  }, []);
+
+  // Handler para post creado
+  const handlePostCreated = useCallback(async (data: { content: string; imageUrl?: string }) => {
+    if (!loggedInUser) return;
+    try {
+      const newPost = await PostService.createPost({
+        userId: loggedInUser.id,
+        content: data.content,
+        imageUrl: data.imageUrl
+      });
+      setPosts((prev) => [newPost, ...prev]);
+      setActiveTab('home');
+    } catch (e) {
+      console.error("Failed to create post", e);
+    }
+  }, [loggedInUser]);
+
+  const handleComment = useCallback(async (postId: string, text: string) => {
+    if (!loggedInUser) return;
+    try {
+      const comment = await PostService.addComment(postId, { userId: loggedInUser.id, text });
+      setPosts(prev => prev.map(p => {
+        if (p.id === postId) {
+          return { ...p, comments: [...p.comments, comment] };
+        }
+        return p;
+      }));
+    } catch (e) {
+      console.error("Failed to add comment", e);
+    }
+  }, [loggedInUser]);
+
+  const handleReact = useCallback(async (postId: string, type: string) => {
+    if (!loggedInUser) return;
+    try {
+      const res = await PostService.toggleReaction(postId, { userId: loggedInUser.id, type });
+      setPosts(prev => prev.map(p => {
+        if (p.id === postId) {
+          let reactions = [...p.reactions];
+          if (res.message === 'Reaction removed') {
+            reactions = reactions.filter(r => !(r.userId === loggedInUser.id && r.type === type));
+          } else {
+            reactions.push(res.reaction);
+          }
+          return { ...p, reactions };
+        }
+        return p;
+      }));
+    } catch (e) {
+      console.error("Failed to toggle reaction", e);
+    }
+  }, [loggedInUser]);
 
   const handleProfileSetupComplete = useCallback(async (data: ProfileSetupData) => {
     if (loggedInUser) {
@@ -188,7 +277,17 @@ export default function App() {
   const renderContent = () => {
     switch (activeTab) {
       case 'home':
-        return <HomeView events={events} packs={packs} onJoinEvent={() => { }} isDesktop={isDesktop} />;
+        return <HomeView
+          user={loggedInUser}
+          events={events}
+          packs={packs}
+          posts={posts}
+          onJoinEvent={() => { }}
+          isDesktop={isDesktop}
+          onPostCreated={handlePostCreated}
+          onComment={handleComment}
+          onReact={handleReact}
+        />;
       case 'packs':
         return <PacksView packs={packs} onViewMembers={handleViewMembers} onOpenChat={handleOpenChat} isDesktop={isDesktop} />;
       case 'pack-members':
@@ -225,7 +324,7 @@ export default function App() {
           />
         );
       case 'create-post':
-        return <CreatePostView onPostCreated={handlePostCreated} onCancel={() => setActiveTab('home')} isDesktop={isDesktop} />;
+        return <CreatePostView onPostCreated={(data) => handlePostCreated({ content: data.comment, imageUrl: data.imageUrl })} onCancel={() => setActiveTab('home')} isDesktop={isDesktop} />;
       default:
         return null;
     }

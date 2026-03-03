@@ -10,6 +10,9 @@ export interface UserProfile {
   location: string;
   profileComplete: boolean;
   traits?: { name: string; color: string; icon: string }[];
+  isPublic?: boolean;
+  role?: string;
+  isSuspended?: boolean;
 }
 
 export const ProfileService = {
@@ -33,6 +36,8 @@ export const ProfileService = {
     bio?: string;
     location?: string;
     traits?: { name: string; color: string; icon: string }[];
+    isPublic?: boolean;
+    username?: string;
   }): Promise<UserProfile> {
     const response = await fetch(`${API_BASE_URL}/profile/${userId}`, {
       method: 'PUT',

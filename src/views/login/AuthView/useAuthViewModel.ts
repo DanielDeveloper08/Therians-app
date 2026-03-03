@@ -3,7 +3,7 @@ import type { AuthMode } from "../types";
 import { AuthService, ApiError, TokenService } from "@/services";
 
 interface UseAuthViewModelProps {
-  onLoginSuccess: (user: { username: string; email: string }) => void;
+  onLoginSuccess: (user: any) => void;
 }
 
 export function useAuthViewModel({ onLoginSuccess }: UseAuthViewModelProps) {
@@ -52,7 +52,8 @@ export function useAuthViewModel({ onLoginSuccess }: UseAuthViewModelProps) {
         );
 
         onLoginSuccess({
-          username: data.user.name || email,
+          ...data.user,
+          username: data.user.name || data.user.username || email,
           email: email,
         });
       } catch (error: any) {
@@ -82,10 +83,14 @@ export function useAuthViewModel({ onLoginSuccess }: UseAuthViewModelProps) {
 
         // Guardar token si el registro lo devuelve
         if (data.user?.token) {
-          TokenService.saveToken(data.user.token, data.user.expiresIn || 3600);
+          TokenService.saveToken(data.user.token, data.user.expiresIn || 3600, data.user);
         }
 
-        onLoginSuccess({ username: data.user?.name || username, email: email });
+        onLoginSuccess({
+          ...data.user,
+          username: data.user?.name || data.user?.username || username,
+          email: email
+        });
       } catch (error: any) {
         // Mensajes de error por defecto (fallback)
         let translatedError = "Error al crear la cuenta";

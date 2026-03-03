@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, Calendar, User, Plus, Compass, PawPrint } from 'lucide-react';
+import { Users, Calendar, User, Plus, Compass, PawPrint, BookOpen, Shield } from 'lucide-react';
 import { SidebarNavItem } from '@/components/ui/SidebarNavItem';
 import { CURRENT_USER } from '@/constants';
 import type { TabId } from '@/types';
@@ -7,9 +7,10 @@ import type { TabId } from '@/types';
 interface SidebarProps {
     activeTab: TabId;
     onTabChange: (tab: TabId) => void;
+    isAdmin?: boolean;
 }
 
-export function Sidebar({ activeTab, onTabChange }: SidebarProps) {
+export function Sidebar({ activeTab, onTabChange, isAdmin }: SidebarProps) {
     return (
         <aside className="desktop-sidebar">
             {/* Logo */}
@@ -37,14 +38,21 @@ export function Sidebar({ activeTab, onTabChange }: SidebarProps) {
             {/* Navigation */}
             <nav className="flex-1 py-4 space-y-1">
                 <SidebarNavItem active={activeTab === 'home'} onClick={() => onTabChange('home')} icon={<Compass size={20} />} label="Explorar" />
+                <SidebarNavItem active={activeTab === 'diary'} onClick={() => onTabChange('diary')} icon={<BookOpen size={20} />} label="Diario" />
                 <SidebarNavItem active={activeTab === 'packs'} onClick={() => onTabChange('packs')} icon={<Users size={20} />} label="Manadas" />
                 <SidebarNavItem active={activeTab === 'events'} onClick={() => onTabChange('events')} icon={<Calendar size={20} />} label="Eventos" />
                 <SidebarNavItem active={activeTab === 'profile'} onClick={() => onTabChange('profile')} icon={<User size={20} />} label="Mi Perfil" />
+                {isAdmin && (
+                    <SidebarNavItem active={activeTab === 'admin'} onClick={() => onTabChange('admin')} icon={<Shield size={20} />} label="Admin" />
+                )}
             </nav>
 
             {/* Create Button */}
             <div className="px-5 pb-6">
-                <button className="w-full flex items-center justify-center gap-2 bg-nature-600 text-white py-3 rounded-xl font-bold text-sm hover:bg-nature-700 transition-colors shadow-lg shadow-nature-600/20">
+                <button
+                    onClick={() => onTabChange('create-post')}
+                    className="w-full flex items-center justify-center gap-2 bg-nature-600 text-white py-3 rounded-xl font-bold text-sm hover:bg-nature-700 transition-colors shadow-lg shadow-nature-600/20"
+                >
                     <Plus size={18} />
                     Crear nuevo
                 </button>
